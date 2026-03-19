@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CX Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#1A2744;--gold:#E8A838;--amber:#F4733D;--rose:#E85D6A;
+  --teal:#2ABFBF;--green:#1A9B6C;--purple:#7C5CBF;--blue:#3B5BDB;
+  --border:#E8EAF0;--ink:#1C1C2E;--muted:#7A7A8C;--bg:#F4F6FB;--white:#fff;
+  --oorla:#E8A838;--dudeme:#2ABFBF;--it:#7C5CBF;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+.topbar{background:var(--navy);padding:14px 32px;display:flex;align-items:center;justify-content:space-between}
+.topbar-logo{font-size:20px;font-weight:800;color:#fff;letter-spacing:-.5px}
+.topbar-logo span{color:var(--gold)}
+.topbar-brands{display:flex;gap:8px}
+.bp{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.bp-oorla{background:rgba(232,168,56,.2);color:var(--gold)}
+.bp-dudeme{background:rgba(42,191,191,.2);color:var(--teal)}
+.bp-it{background:rgba(124,92,191,.2);color:#A78BFA}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.4)}
+.pulse{width:8px;height:8px;background:#2ED9A1;border-radius:50%;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.4}}
+.tabs{display:flex;background:var(--white);border-bottom:2px solid var(--border);padding:0 32px}
+.tab{padding:14px 22px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--ink)}.tab.active{color:var(--navy);border-bottom-color:var(--gold)}
+.content{padding:28px 32px;display:none}.content.active{display:block}
+.section-head{margin-bottom:20px}
+.section-head h2{font-size:22px;font-weight:800}
+.section-head p{font-size:13px;color:var(--muted);margin-top:3px}
+.card{background:var(--white);border-radius:16px;padding:24px;border:1px solid var(--border);margin-bottom:20px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.card .sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:20px}
+.kpi-card{background:var(--white);border-radius:16px;padding:20px;border:1px solid var(--border);position:relative;overflow:hidden;transition:box-shadow .2s}
+.kpi-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;border-radius:4px 0 0 4px}
+.kpi-card.c-gold::before{background:var(--gold)}.kpi-card.c-amber::before{background:var(--amber)}
+.kpi-card.c-teal::before{background:var(--teal)}.kpi-card.c-rose::before{background:var(--rose)}
+.kpi-card.c-purple::before{background:var(--purple)}
+.kpi-icon{font-size:20px;margin-bottom:8px}
+.kpi-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.kpi-val{font-size:26px;font-weight:800;letter-spacing:-1px}
+.kpi-unit{font-size:11px;color:var(--muted);margin-top:2px}
+/* FORM */
+.form-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;gap:5px;flex:1;min-width:110px}
+.fg label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.fg input,.fg select{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--ink)}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--gold)}
+.btn{padding:9px 18px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:inherit}
+.btn-primary{background:var(--navy);color:white}.btn-primary:hover{background:var(--amber)}
+.btn-outline{background:white;color:var(--navy);border:1.5px solid var(--navy)}.btn-outline:hover{background:var(--navy);color:white}
+.btn-sm{padding:5px 12px;font-size:11px;border-radius:8px}
+.btn-danger{background:var(--rose);color:white}
+/* CHARTS */
+.charts-2col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.chart-wrap{position:relative;height:220px}
+.chart-wrap-lg{position:relative;height:280px}
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:white;margin-bottom:20px}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--gold);background:#FFFBF0}
+.upload-icon{font-size:34px;margin-bottom:8px}
+.upload-zone h3{font-size:15px;font-weight:700;margin-bottom:5px}
+.upload-zone p{font-size:12px;color:var(--muted)}
+.upload-zone input{display:none}
+.upload-btn{display:inline-block;margin-top:10px;padding:8px 18px;background:var(--navy);color:white;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
+/* STATS */
+.stat-row{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.stat-pill{background:white;border:1px solid var(--border);border-radius:12px;padding:14px 18px;flex:1;min-width:120px}
+.stat-pill .val{font-size:22px;font-weight:800;letter-spacing:-1px}
+.stat-pill .lbl{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+/* BRAND TABS */
+.brand-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.brand-tab{padding:7px 18px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.brand-tab.all{border-color:#CCC;color:var(--muted)}.brand-tab.all.active{background:var(--navy);color:white;border-color:var(--navy)}
+.brand-tab.oorla{border-color:var(--oorla);color:var(--oorla)}.brand-tab.oorla.active{background:var(--oorla);color:white}
+.brand-tab.dudeme{border-color:var(--dudeme);color:var(--dudeme)}.brand-tab.dudeme.active{background:var(--dudeme);color:white}
+.brand-tab.it{border-color:var(--it);color:var(--it)}.brand-tab.it.active{background:var(--it);color:white}
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{background:#F8F9FC;padding:9px 14px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700;border-bottom:2px solid var(--border)}
+.data-table td{padding:9px 14px;border-bottom:1px solid var(--border)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:#FAFBFF}
+/* PBAR */
+.pbar-wrap{margin-bottom:10px}
+.pbar-meta{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.pbar-track{height:8px;background:#F0F0F5;border-radius:8px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:8px;transition:width 1s ease}
+/* BADGE */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.bg-green{background:#E8F9F2;color:#1A9B6C}.bg-blue{background:#EFF3FF;color:#3B5BDB}
+.bg-red{background:#FFF0F0;color:#D93F3F}
+/* ALERT */
+.alert{padding:11px 16px;border-radius:10px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.alert-success{background:#E8F9F2;color:#1A9B6C;border:1px solid #B2E8D4}
+.alert-warn{background:#FFF4E6;color:#E8730A;border:1px solid #FFD8A8}
+/* REFUND BRAND CARDS */
+.ref-brand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.rbc{background:white;border-radius:16px;padding:20px;border:2px solid var(--border)}
+.rbc.oorla{border-color:rgba(232,168,56,.5)}.rbc.dudeme{border-color:rgba(42,191,191,.5)}.rbc.it{border-color:rgba(124,92,191,.5)}
+.rbc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.rbc-name{font-size:14px;font-weight:800;display:flex;align-items:center;gap:7px}
+.rbc-orders-badge{background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:3px 12px;font-size:13px;font-weight:700}
+.rbc-region-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px}
+.rbc-region-row:last-child{border-bottom:none}
+.rbc-region-row .rlbl{font-weight:600;color:var(--ink)}.rbc-region-row .rval{color:var(--muted)}
+.reason-block{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
+.reason-block-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:5px}
+.reason-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0}
+.reason-row .rname{color:var(--ink)}.reason-row .rcnt{font-weight:700;color:var(--navy)}
+/* PASTE */
+.paste-area{width:100%;min-height:160px;padding:14px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;font-family:monospace;color:var(--ink);resize:vertical;line-height:1.6}
+.paste-area:focus{outline:none;border-color:var(--gold)}
+/* MANUAL ORDER GRID */
+.ord-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ord-brand-block{background:#FAFBFF;border:1px solid var(--border);border-radius:12px;padding:16px}
+.ord-brand-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.ord-field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.ord-field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.ord-field input{padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--ink);background:white}
+.ord-field input:focus{outline:none;border-color:var(--gold)}
+.ord-divider{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:8px 0 6px;border-top:1px dashed var(--border);padding-top:8px}
+/* CONCERN BOXES */
+.concern-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:20px}
+.concern-block{background:white;border-radius:16px;border:2px solid var(--border);overflow:hidden}
+.concern-block.oorla{border-color:rgba(232,168,56,.45)}
+.concern-block.dudeme{border-color:rgba(42,191,191,.45)}
+.concern-block.it{border-color:rgba(124,92,191,.45)}
+.concern-header{padding:14px 18px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.concern-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.concern-title{font-size:13px;font-weight:800;color:var(--ink)}
+.concern-textarea{width:100%;min-height:160px;padding:14px 18px;border:none;outline:none;font-size:13px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--ink);resize:vertical;line-height:1.65;background:white}
+.concern-textarea::placeholder{color:#B0B0C0}
+.concern-footer{padding:8px 18px;background:#FAFBFF;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.concern-saved{color:var(--green);font-weight:600;font-size:11px;opacity:0;transition:opacity .4s}
+.concern-saved.show{opacity:1}
+/* RATIO */
+.ratio-highlight{font-weight:700;color:var(--rose)}
+.ratio-ok{font-weight:700;color:var(--green)}
+/* DATE RANGE */
+.date-range-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#FAFBFF;border-radius:12px;border:1px solid var(--border);margin-bottom:20px}
+.date-range-bar label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);white-space:nowrap}
+.date-range-bar input[type=date]{padding:7px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--ink);background:white}
+.date-range-bar input[type=date]:focus{outline:none;border-color:var(--gold)}
+.date-range-sep{color:var(--muted);font-size:13px;font-weight:600}
+/* EMPTY */
+.empty{text-align:center;padding:40px 24px;color:var(--muted)}
+.empty .icon{font-size:38px;margin-bottom:10px}
+.empty h3{font-size:15px;font-weight:700;margin-bottom:5px;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div><div class="topbar-logo">CX <span>Analytics</span></div></div>
+  <div class="topbar-brands">
+    <span class="bp bp-oorla">OORLA</span>
+    <span class="bp bp-dudeme">DUDEME</span>
+    <span class="bp bp-it">IT</span>
+  </div>
+  <div class="live"><div class="pulse"></div>Live Dashboard</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('kpi')">📊 KPIs</div>
+  <div class="tab" onclick="switchTab('complaints')">📋 Complaints</div>
+  <div class="tab" onclick="switchTab('refunds')">💸 Refunds</div>
+  <div class="tab" onclick="switchTab('concerns')">⚠️ Concerns</div>
+</div>
+
+<!-- ══════════ TAB 1 — KPI ══════════ -->
+<div class="content active" id="tab-kpi">
+  <div class="section-head"><h2>KPIs</h2><p>Enter metrics manually — trends build automatically over time</p></div>
+
+  <!-- DATE RANGE -->
+  <div class="date-range-bar">
+    <label>Date Range</label>
+    <label style="margin-left:4px">From</label>
+    <input type="date" id="kpi-from" onchange="filterKPI()">
+    <span class="date-range-sep">→</span>
+    <label>To</label>
+    <input type="date" id="kpi-to" onchange="filterKPI()">
+    <button class="btn btn-outline btn-sm" onclick="clearKPIFilter()">Clear Filter</button>
+    <span id="kpi-filter-note" style="font-size:12px;color:var(--muted)"></span>
+  </div>
+
+  <div class="card">
+    <h3>➕ Add / Update Entry</h3><div class="sub">Select date range, fill in metrics, then save</div>
+    <div class="form-row" style="margin-bottom:10px">
+      <div class="fg" style="max-width:160px"><label>From Date</label><input type="date" id="inp-from"></div>
+      <div class="fg" style="max-width:160px"><label>To Date</label><input type="date" id="inp-to"></div>
+      <div class="fg"><label>Avg Ticket Size</label><input type="number" id="inp-ticket" placeholder="e.g. 1250"></div>
+      <div class="fg"><label>AHT (min)</label><input type="number" id="inp-aht" placeholder="e.g. 8.5" step="0.1"></div>
+      <div class="fg"><label>ART (hours)</label><input type="number" id="inp-art" placeholder="e.g. 2.4" step="0.1"></div>
+      <div class="fg"><label>CSAT (%)</label><input type="number" id="inp-csat" placeholder="e.g. 92.5" step="0.1" max="100"></div>
+      <div class="fg"><label>NPS Score</label><input type="number" id="inp-nps" placeholder="e.g. 68"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="saveKPI()">💾 Save Entry</button>
+      <button class="btn btn-outline" onclick="clearKPIForm()">Clear</button>
+    </div>
+    <div id="kpi-msg" style="margin-top:10px"></div>
+  </div>
+
+  <div id="kpi-latest-wrap"></div>
+  <div id="kpi-charts" style="display:none">
+    <div class="charts-2col">
+      <div class="card"><h3>CSAT Trend</h3><div class="sub">Customer satisfaction score over selected period</div><div class="chart-wrap"><canvas id="chart-csat"></canvas></div></div>
+      <div class="card"><h3>NPS Trend</h3><div class="sub">Net promoter score over selected period</div><div class="chart-wrap"><canvas id="chart-nps"></canvas></div></div>
+    </div>
+    <div class="charts-2col">
+      <div class="card"><h3>AHT & ART Trend</h3><div class="sub">Handle & resolution time</div><div class="chart-wrap"><canvas id="chart-aht-art"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="card" id="kpi-table-wrap" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h3>History <span id="kpi-range-label" style="font-weight:400;font-size:13px;color:var(--muted)"></span></h3>
+      <button class="btn btn-danger btn-sm" onclick="clearAllKPI()">🗑 Clear All</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead><tr><th>Period</th><th>Ticket Size</th><th>AHT (min)</th><th>ART (hrs)</th><th>CSAT %</th><th>NPS</th><th></th></tr></thead>
+        <tbody id="kpi-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 2 — COMPLAINTS ══════════ -->
+<div class="content" id="tab-complaints">
+  <div class="section-head"><h2>Complaints</h2><p>Enter orders sent, upload the Excel file — complaint ratios & charts generate automatically</p></div>
+
+  <!-- ORDERS SENT -->
+  <div class="card">
+    <h3>📦 Orders Sent</h3>
+    <div class="sub">Enter total orders dispatched — used to calculate complaint % ratios</div>
+    <div class="form-row" style="margin-bottom:14px">
+      <div class="fg"><label>Total Orders (All Brands)</label><input type="number" id="ord-total" placeholder="e.g. 4500" oninput="recalcRatios()"></div>
+      <div class="fg"><label>Oorla Orders</label><input type="number" id="ord-oorla" placeholder="e.g. 2000" oninput="recalcRatios()"></div>
+      <div class="fg"><label>Dudeme Orders</label><input type="number" id="ord-dudeme" placeholder="e.g. 1500" oninput="recalcRatios()"></div>
+      <div class="fg"><label>IT Orders</label><input type="number" id="ord-it" placeholder="e.g. 1000" oninput="recalcRatios()"></div>
+    </div>
+    <div id="ratio-wrap" style="display:none">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:10px">Complaint Ratio — complaints as % of orders sent</div>
+      <div style="overflow-x:auto"><table class="data-table" id="ratio-table"></table></div>
+    </div>
+  </div>
+
+  <div class="upload-zone" id="comp-drop" onclick="document.getElementById('comp-file').click()"
+    ondragover="ev=>{ev.preventDefault();this.classList.add('drag')}"
+    ondragleave="this.classList.remove('drag')"
+    ondrop="ev=>{ev.preventDefault();this.classList.remove('drag');processCompFile(ev.dataTransfer.files[0])}">
+    <div class="upload-icon">📂</div>
+    <h3>Drop Excel Sheet here</h3>
+    <p>Reads: <strong>CD Complaints - Oorla</strong> &nbsp;·&nbsp; <strong>CD Complaints - Dudeme</strong> &nbsp;·&nbsp; <strong>CD Complaints - IT</strong></p>
+    <p style="margin-top:4px">Columns: <strong>Order ID, Team, Tag</strong></p>
+    <label class="upload-btn">Browse File</label>
+    <input type="file" id="comp-file" accept=".xlsx,.xls,.csv" onchange="processCompFile(this.files[0])">
+  </div>
+  <div id="comp-msg"></div>
+
+  <div class="brand-tabs" id="comp-brand-tabs" style="display:none">
+    <div class="brand-tab all active" onclick="setCompBrand('all')">All Brands</div>
+    <div class="brand-tab oorla" onclick="setCompBrand('oorla')">Oorla</div>
+    <div class="brand-tab dudeme" onclick="setCompBrand('dudeme')">Dudeme</div>
+    <div class="brand-tab it" onclick="setCompBrand('it')">IT</div>
+  </div>
+
+  <div class="stat-row" id="comp-stats" style="display:none">
+    <div class="stat-pill"><div class="val" id="cs-total">—</div><div class="lbl">Total Complaints</div></div>
+    <div class="stat-pill"><div class="val" id="cs-comp-pct">—</div><div class="lbl">% of Orders Sent</div></div>
+    <div class="stat-pill"><div class="val" id="cs-tags">—</div><div class="lbl">Unique Tags</div></div>
+    <div class="stat-pill"><div class="val" id="cs-top-tag">—</div><div class="lbl">Top Tag</div></div>
+    <div class="stat-pill"><div class="val" id="cs-top-team">—</div><div class="lbl">Top Team</div></div>
+  </div>
+
+  <div id="comp-charts-wrap" style="display:none">
+    <div class="charts-2col">
+      <div class="card"><h3>Complaints by Tag</h3><div class="sub">Each tag's % share of total complaints</div><div class="chart-wrap"><canvas id="chart-comp-tag"></canvas></div></div>
+      <div class="card"><h3>Complaints by Team</h3><div class="sub">Volume handled per team</div><div class="chart-wrap"><canvas id="chart-comp-team"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Team Breakdown per Tag</h3><div class="sub">For each tag — which team handled what share</div><div class="chart-wrap-lg"><canvas id="chart-comp-stack"></canvas></div></div>
+    <div class="card"><h3>Tag % of Total Complaints</h3><div class="sub">Each tag as a percentage of all complaints</div><div id="comp-pbar"></div></div>
+
+    <div class="card">
+      <h3>Brand-wise Complaint Ratio</h3>
+      <div class="sub">Complaints as % of orders sent per brand</div>
+      <div id="brand-ratio-wrap">
+        <div class="empty" style="padding:20px"><p>Enter orders sent above to see ratios</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Per-Brand Complaint Summary</h3><div class="sub">Count, complaint rate, top tag & top team per brand</div>
+      <div style="overflow-x:auto"><table class="data-table" id="comp-brand-table"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 3 — REFUNDS ══════════ -->
+<div class="content" id="tab-refunds">
+  <div class="section-head"><h2>Refunds</h2><p>Enter order counts and paste refund data — charts update instantly</p></div>
+
+
+
+  <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px">
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:4px">Refund Order Counts & Values</h3>
+    <div class="sub">Enter values and counts per brand, region and team</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start">
+
+      <!-- ── OORLA ── -->
+      <div>
+        <table class="ref-entry-table">
+          <thead><tr><th colspan="4" style="background:rgba(232,168,56,.18);color:var(--navy);text-align:center;font-size:13px;padding:9px">Oorla</th></tr></thead>
+          <tbody>
+            <tr>
+              <td colspan="2" class="sub-head">Overall Refund Value</td>
+              <td colspan="2" class="sub-head">Overall No of Refunds</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding:4px 6px !important;background:#FAFBFF">
+                <div style="display:flex;align-items:center;gap:4px">
+                  <select id="o-overall-cur" class="cur-sel"><option>INR ₹</option><option>USD $</option></select>
+                  <input class="re-inp" type="number" id="o-overall-val" placeholder="0.00" step="0.01" style="flex:1;text-align:left">
+                </div>
+              </td>
+              <td colspan="2" style="padding:4px 6px !important;background:#FAFBFF">
+                <input class="re-inp" type="number" id="o-overall-cnt" placeholder="0" style="width:100%;text-align:center;font-size:15px;font-weight:800">
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="sub-head2">Oorla India</td>
+              <td colspan="2" class="sub-head2">Oorla Global</td>
+            </tr>
+            <tr>
+              <td class="col-head">Refund Value</td>
+              <td class="col-head">Total No Refunds</td>
+              <td class="col-head">Refund Value</td>
+              <td class="col-head">Total No Refunds</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 6px !important">
+                <div style="display:flex;align-items:center;gap:3px">
+                  <select id="o-cur-india" class="cur-sel"><option>INR ₹</option><option>USD $</option></select>
+                  <input class="re-inp" type="number" id="o-val-india" placeholder="0.00" step="0.01" style="flex:1">
+                </div>
+              </td>
+              <td><input class="re-inp" type="number" id="o-cnt-india" placeholder="0" style="width:100%;text-align:center"></td>
+              <td style="padding:4px 6px !important">
+                <div style="display:flex;align-items:center;gap:3px">
+                  <select id="o-cur-global" class="cur-sel"><option>USD $</option><option>INR ₹</option></select>
+                  <input class="re-inp" type="number" id="o-val-global" placeholder="0.00" step="0.01" style="flex:1">
+                </div>
+              </td>
+              <td><input class="re-inp" type="number" id="o-cnt-global" placeholder="0" style="width:100%;text-align:center"></td>
+            </tr>
+            <tr><td class="team-lbl">Logistics</td><td><input class="re-inp" type="number" id="o-ti-logistics" placeholder="0"></td><td class="team-lbl">Logistics</td><td><input class="re-inp" type="number" id="o-tg-logistics" placeholder="0"></td></tr>
+            <tr><td class="team-lbl">Vendor</td><td><input class="re-inp" type="number" id="o-ti-vendor" placeholder="0"></td><td class="team-lbl">Vendor</td><td><input class="re-inp" type="number" id="o-tg-vendor" placeholder="0"></td></tr>
+            <tr><td class="team-lbl">Customer</td><td><input class="re-inp" type="number" id="o-ti-customer" placeholder="0"></td><td class="team-lbl">Customer</td><td><input class="re-inp" type="number" id="o-tg-customer" placeholder="0"></td></tr>
+            <tr><td class="team-lbl">Production</td><td><input class="re-inp" type="number" id="o-ti-production" placeholder="0"></td><td class="team-lbl">Production</td><td><input class="re-inp" type="number" id="o-tg-production" placeholder="0"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── DUDEME ── -->
+      <div>
+        <table class="ref-entry-table">
+          <thead><tr><th colspan="2" style="background:rgba(42,191,191,.18);color:var(--navy);text-align:center;font-size:13px;padding:9px">Dudeme</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="col-head">Refund Value</td>
+              <td class="col-head">Total No Refunds</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 6px !important">
+                <div style="display:flex;align-items:center;gap:3px">
+                  <select id="d-cur-total" class="cur-sel"><option>INR ₹</option><option>USD $</option></select>
+                  <input class="re-inp" type="number" id="d-val-total" placeholder="0.00" step="0.01" style="flex:1" oninput="syncBrand('d')">
+                </div>
+              </td>
+              <td><input class="re-inp" type="number" id="d-cnt-total" placeholder="0" style="width:100%;text-align:center"></td>
+            </tr>
+            <tr><td class="team-lbl">Logistics</td><td><input class="re-inp" type="number" id="d-t-logistics" placeholder="0" oninput="syncBrand('d')"></td></tr>
+            <tr><td class="team-lbl">Vendor</td><td><input class="re-inp" type="number" id="d-t-vendor" placeholder="0" oninput="syncBrand('d')"></td></tr>
+            <tr><td class="team-lbl">Customer</td><td><input class="re-inp" type="number" id="d-t-customer" placeholder="0" oninput="syncBrand('d')"></td></tr>
+            <tr><td class="team-lbl">Production</td><td><input class="re-inp" type="number" id="d-t-production" placeholder="0" oninput="syncBrand('d')"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── IT ── -->
+      <div>
+        <table class="ref-entry-table">
+          <thead><tr><th colspan="2" style="background:rgba(124,92,191,.18);color:var(--navy);text-align:center;font-size:13px;padding:9px">IT</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="col-head">Refund Value</td>
+              <td class="col-head">Total No Refunds</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 6px !important">
+                <div style="display:flex;align-items:center;gap:3px">
+                  <select id="i-cur-total" class="cur-sel"><option>USD $</option><option>INR ₹</option></select>
+                  <input class="re-inp" type="number" id="i-val-total" placeholder="0.00" step="0.01" style="flex:1" oninput="syncBrand('i')">
+                </div>
+              </td>
+              <td><input class="re-inp" type="number" id="i-cnt-total" placeholder="0" style="width:100%;text-align:center"></td>
+            </tr>
+            <tr><td class="team-lbl">Logistics</td><td><input class="re-inp" type="number" id="i-t-logistics" placeholder="0" oninput="syncBrand('i')"></td></tr>
+            <tr><td class="team-lbl">Vendor</td><td><input class="re-inp" type="number" id="i-t-vendor" placeholder="0" oninput="syncBrand('i')"></td></tr>
+            <tr><td class="team-lbl">Customer</td><td><input class="re-inp" type="number" id="i-t-customer" placeholder="0" oninput="syncBrand('i')"></td></tr>
+            <tr><td class="team-lbl">Production</td><td><input class="re-inp" type="number" id="i-t-production" placeholder="0" oninput="syncBrand('i')"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:18px">
+      <button class="btn btn-primary" onclick="renderRefunds()">⚡ Generate Charts</button>
+    </div>
+  </div>
+
+  <style>
+    .ref-entry-table{width:100%;border-collapse:collapse;font-size:12px}
+    .ref-entry-table th{font-weight:800;letter-spacing:.3px}
+    .ref-entry-table td{border:1px solid var(--border);padding:6px 8px;vertical-align:middle}
+    .col-head{background:#F0F3FA;font-weight:700;font-size:11px;text-align:center;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+    .sub-head{background:#E8EDF8;font-weight:700;font-size:11px;text-align:center;color:var(--navy);padding:7px 4px !important}
+    .sub-head2{background:#F4F6FB;font-weight:700;font-size:11px;text-align:center;color:var(--navy);padding:6px 4px !important;border-top:2px solid var(--border) !important}
+    .val-cell{text-align:center;font-size:15px;font-weight:800;color:var(--navy);padding:8px 4px !important;background:#FAFBFF}
+    .auto-cell{text-align:center;font-weight:800;color:var(--navy);background:#F8F9FC;font-size:13px}
+    .team-lbl{color:var(--muted);font-size:12px;font-weight:500;padding-left:10px !important}
+    .re-inp{width:100%;border:none;outline:none;font-size:12px;padding:3px 4px;background:transparent;color:var(--ink);font-family:inherit;text-align:center}
+    .re-inp:focus{background:#FFFBF0;border-radius:4px}
+    .cur-sel{border:none;background:transparent;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;padding:2px 2px;outline:none;flex-shrink:0}
+  </style>
+
+  <div id="ref-msg"></div>
+
+
+
+
+</div>
+
+<!-- ══════════ TAB 4 — CONCERNS ══════════ -->
+<div class="content" id="tab-concerns">
+  <div class="section-head"><h2>Concerns</h2><p>Log support concerns per brand — auto-saved as you type</p></div>
+
+  <div class="concern-grid">
+
+    <!-- OORLA -->
+    <div class="concern-block oorla">
+      <div class="concern-header">
+        <div class="concern-dot" style="background:var(--oorla)"></div>
+        <div class="concern-title">Support Concerns — Oorla</div>
+      </div>
+      <textarea class="concern-textarea" id="concern-oorla" placeholder="Enter support concerns for Oorla this week…&#10;&#10;e.g.&#10;- High delay complaints from Tier-2 cities&#10;- Packaging issues reported 3x&#10;- Vendor XYZ escalations pending" oninput="saveConcern('oorla')"></textarea>
+      <div class="concern-footer">
+        <span id="concern-oorla-ts" style="color:var(--muted);font-size:11px"></span>
+        <span class="concern-saved" id="concern-oorla-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <!-- DUDEME -->
+    <div class="concern-block dudeme">
+      <div class="concern-header">
+        <div class="concern-dot" style="background:var(--dudeme)"></div>
+        <div class="concern-title">Support Concerns — Dudeme</div>
+      </div>
+      <textarea class="concern-textarea" id="concern-dudeme" placeholder="Enter support concerns for Dudeme this week…&#10;&#10;e.g.&#10;- Return requests up 12% this week&#10;- Payment gateway failures reported&#10;- Customer tone escalations x2" oninput="saveConcern('dudeme')"></textarea>
+      <div class="concern-footer">
+        <span id="concern-dudeme-ts" style="color:var(--muted);font-size:11px"></span>
+        <span class="concern-saved" id="concern-dudeme-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <!-- INDITHINGS -->
+    <div class="concern-block it">
+      <div class="concern-header">
+        <div class="concern-dot" style="background:var(--it)"></div>
+        <div class="concern-title">Support Concerns — IndiThings</div>
+      </div>
+      <textarea class="concern-textarea" id="concern-it" placeholder="Enter support concerns for IndiThings this week…&#10;&#10;e.g.&#10;- Global shipping delays — 5 open tickets&#10;- USD refund processing lag&#10;- Product quality flag from US customer" oninput="saveConcern('it')"></textarea>
+      <div class="concern-footer">
+        <span id="concern-it-ts" style="color:var(--muted);font-size:11px"></span>
+        <span class="concern-saved" id="concern-it-saved">✓ Saved</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px">
+    <button class="btn btn-outline" onclick="clearConcerns()">🗑 Clear All Concerns</button>
+  </div>
+</div>
+
+<script>
+const PAL=['#E8A838','#2ABFBF','#7C5CBF','#E85D6A','#1A9B6C','#F4733D','#3B5BDB','#0C8599','#862E9C','#C92A2A'];
+const BC={oorla:'#E8A838',dudeme:'#2ABFBF',it:'#7C5CBF'};
+const TEAMS=['Logistics','Vendor','Customer','Production'];
+let _ch={};
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['kpi','complaints','refunds','concerns'][i]===t));
+  document.querySelectorAll('.content').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+}
+
+// ══════════ KPI ══════════
+let kpiData=JSON.parse(localStorage.getItem('kpi_v4')||'[]');
+
+function saveKPI(){
+  const from=g('inp-from').value, to=g('inp-to').value;
+  if(!from||!to){showMsg('kpi-msg','warn','Please select both From and To dates');return;}
+  const ticket=fv('inp-ticket'),aht=fv('inp-aht'),art=fv('inp-art'),csat=fv('inp-csat'),nps=fv('inp-nps');
+  if([ticket,aht,art,csat,nps].every(v=>v===null)){showMsg('kpi-msg','warn','Enter at least one metric');return;}
+  const key=from+'|'+to;
+  const idx=kpiData.findIndex(d=>d.key===key);
+  const entry={key,from,to,label:fmtRange(from,to),ticket,aht,art,csat,nps};
+  if(idx>=0)kpiData[idx]=entry;else kpiData.push(entry);
+  kpiData.sort((a,b)=>a.from.localeCompare(b.from));
+  localStorage.setItem('kpi_v4',JSON.stringify(kpiData));
+  showMsg('kpi-msg','success','Saved: '+entry.label); renderKPI();
+}
+function fmtRange(from,to){
+  const fd=new Date(from),td=new Date(to);
+  const opts={day:'numeric',month:'short',year:'numeric'};
+  return fd.toLocaleDateString('en-IN',opts)+' – '+td.toLocaleDateString('en-IN',opts);
+}
+function fmtDate(d){return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
+function fv(id){const v=parseFloat(g(id).value);return isNaN(v)?null:v;}
+function clearKPIForm(){['inp-ticket','inp-aht','inp-art','inp-csat','inp-nps'].forEach(id=>g(id).value='');g('inp-from').value='';g('inp-to').value='';}
+function clearAllKPI(){if(!confirm('Clear all KPI history?'))return;kpiData=[];localStorage.removeItem('kpi_v4');renderKPI();}
+function deleteKPI(k){kpiData=kpiData.filter(d=>d.key!==k);localStorage.setItem('kpi_v4',JSON.stringify(kpiData));renderKPI();}
+
+function filterKPI(){renderKPI();}
+function clearKPIFilter(){g('kpi-from').value='';g('kpi-to').value='';renderKPI();}
+
+function getFilteredKPI(){
+  const from=g('kpi-from').value, to=g('kpi-to').value;
+  if(!from&&!to) return kpiData;
+  return kpiData.filter(d=>(!from||d.from>=from)&&(!to||d.to<=to));
+}
+
+function renderKPI(){
+  const filtered=getFilteredKPI();
+  const wrap=g('kpi-latest-wrap');
+  const from=g('kpi-from').value, to=g('kpi-to').value;
+  g('kpi-filter-note').textContent=filtered.length<kpiData.length?`Showing ${filtered.length} of ${kpiData.length} entries`:'';
+  g('kpi-range-label').textContent=(from||to)?`(${from?fmtDate(from):'start'} – ${to?fmtDate(to):'now'})`:'';
+
+  if(!filtered.length){
+    wrap.innerHTML='<div class="empty"><div class="icon">📊</div><h3>'+(kpiData.length?'No entries in this range':'No entries yet')+'</h3><p>'+(kpiData.length?'Adjust the filter above':'Add your first entry above')+'</p></div>';
+    ['kpi-charts','kpi-table-wrap'].forEach(id=>g(id).style.display='none'); return;
+  }
+  const L=filtered[filtered.length-1];
+  wrap.innerHTML=`<div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px">Latest period: ${L.label}</div>
+  <div class="kpi-grid">
+    ${kc('🎫','c-gold','Avg Ticket Size',L.ticket!=null?ni(L.ticket):'—','')}
+    ${kc('⏱','c-amber','AHT',L.aht!=null?L.aht+' min':'—','avg handle time')}
+    ${kc('⚡','c-teal','ART',L.art!=null?L.art+' hrs':'—','avg resolution')}
+    ${kc('😊','c-rose','CSAT',L.csat!=null?L.csat+'%':'—','satisfaction')}
+    ${kc('💜','c-purple','NPS',L.nps!=null?L.nps:'—','net promoter')}
+  </div>`;
+  g('kpi-charts').style.display='block';g('kpi-table-wrap').style.display='block';
+  const labels=filtered.map(d=>d.label.split('–')[0].trim());
+  mk('chart-csat','line',labels,[
+    {label:'CSAT %',data:filtered.map(d=>d.csat),borderColor:PAL[0],backgroundColor:'rgba(232,168,56,.12)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:PAL[0]}
+  ],{scales:{y:{title:{display:true,text:'CSAT %'},min:0,max:100}}});
+  mk('chart-nps','line',labels,[
+    {label:'NPS',data:filtered.map(d=>d.nps),borderColor:PAL[3],backgroundColor:'rgba(232,93,106,.12)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:PAL[3]}
+  ],{scales:{y:{title:{display:true,text:'NPS'},min:-100,max:100}}});
+  mk('chart-aht-art','bar',labels,[
+    {label:'AHT (min)',data:filtered.map(d=>d.aht),backgroundColor:PAL[1],borderRadius:5},
+    {label:'ART (hrs)',data:filtered.map(d=>d.art),backgroundColor:PAL[4],borderRadius:5,yAxisID:'y2'}
+  ],{scales:{y:{title:{display:true,text:'min'}},y2:{position:'right',title:{display:true,text:'hrs'},grid:{drawOnChartArea:false}}}});
+
+  g('kpi-tbody').innerHTML=filtered.slice().reverse().map(d=>`<tr>
+    <td><strong>${d.label}</strong></td>
+    <td>${d.ticket!=null?ni(d.ticket):'—'}</td><td>${d.aht!=null?d.aht+' min':'—'}</td><td>${d.art!=null?d.art+' hrs':'—'}</td>
+    <td>${d.csat!=null?`<span class="badge bg-green">${d.csat}%</span>`:'—'}</td>
+    <td>${d.nps!=null?`<span class="badge ${d.nps>=50?'bg-green':d.nps>=0?'bg-blue':'bg-red'}">${d.nps}</span>`:'—'}</td>
+    <td><button onclick="deleteKPI('${d.key}')" style="background:none;border:none;cursor:pointer;color:var(--rose);font-size:14px">✕</button></td>
+  </tr>`).join('');
+}
+function kc(icon,cls,lbl,val,unit){return`<div class="kpi-card ${cls}"><div class="kpi-icon">${icon}</div><div class="kpi-label">${lbl}</div><div class="kpi-val">${val}</div><div class="kpi-unit">${unit}</div></div>`;}
+renderKPI();
+
+// ══════════ COMPLAINTS ══════════
+let compData={all:[],oorla:[],dudeme:[],it:[]};
+const CMAP={oorla:['CD Complaints - Oorla','CD Complaints - oorla'],dudeme:['CD Complaints - Dudeme','CD Complaints - dudeme'],it:['CD Complaints - IT','CD Complaints - it']};
+let cCharts={};
+
+function processCompFile(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{const wb=XLSX.read(ev.target.result,{type:'array'});parseComplaints(wb,file.name);};
+  r.readAsArrayBuffer(file);
+}
+function parseComplaints(wb,fname){
+  const res={oorla:[],dudeme:[],it:[]};const found=[];
+  ['oorla','dudeme','it'].forEach(brand=>{
+    const sn=CMAP[brand].find(n=>wb.SheetNames.includes(n));
+    if(sn){found.push(brand);
+      XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:''}).forEach(r=>{
+        const rk=Object.keys(r);
+        const tg=rk.find(k=>/tag/i.test(k))||rk.find(k=>/category|type|issue|reason/i.test(k));
+        const tm=rk.find(k=>/team/i.test(k))||rk.find(k=>/dept|group|assigned/i.test(k));
+        if(tg||tm)res[brand].push({brand,tag:(r[tg]||'Unknown').toString().trim()||'Unknown',team:(r[tm]||'Unknown').toString().trim()||'Unknown'});
+      });
+    }
+  });
+  if(!found.length){showMsg('comp-msg','warn','No CD Complaints sheets found.');return;}
+  showMsg('comp-msg','success','Loaded '+fname+' — '+found.map(b=>b[0].toUpperCase()+b.slice(1)).join(', '));
+  compData={oorla:res.oorla,dudeme:res.dudeme,it:res.it,all:[...res.oorla,...res.dudeme,...res.it]};
+  g('comp-brand-tabs').style.display='flex';
+  renderCompCharts('all'); recalcRatios();
+}
+function setCompBrand(brand){
+  document.querySelectorAll('.brand-tab').forEach(el=>el.classList.toggle('active',(brand==='all'&&el.textContent==='All Brands')||el.textContent.toLowerCase()===brand));
+  renderCompCharts(brand);
+}
+function renderCompCharts(brand){
+  const rows=compData[brand]||[];const total=rows.length;
+  if(!total){g('comp-stats').style.display='none';g('comp-charts-wrap').style.display='none';return;}
+  const tagC={},teamC={},tagTeam={};
+  rows.forEach(r=>{
+    tagC[r.tag]=(tagC[r.tag]||0)+1;teamC[r.team]=(teamC[r.team]||0)+1;
+    if(!tagTeam[r.tag])tagTeam[r.tag]={};tagTeam[r.tag][r.team]=(tagTeam[r.tag][r.team]||0)+1;
+  });
+  const tags=Object.keys(tagC).sort((a,b)=>tagC[b]-tagC[a]);
+  const teams=Object.keys(teamC).sort((a,b)=>teamC[b]-teamC[a]);
+  const ordMap={all:iv('ord-total'),oorla:iv('ord-oorla'),dudeme:iv('ord-dudeme'),it:iv('ord-it')};
+  const ordB=ordMap[brand]||0;
+  // % = complaints / orders sent (not complaints/complaints)
+  const pct=ordB>0?((total/ordB)*100).toFixed(2)+'%':'—';
+  g('cs-total').textContent=total;g('cs-comp-pct').textContent=pct;
+  g('cs-tags').textContent=tags.length;g('cs-top-tag').textContent=tags[0]||'—';g('cs-top-team').textContent=teams[0]||'—';
+  g('comp-stats').style.display='flex';g('comp-charts-wrap').style.display='block';
+  Object.values(cCharts).forEach(c=>c&&c.destroy());cCharts={};
+  cCharts.tag=new Chart(g('chart-comp-tag'),{type:'doughnut',data:{labels:tags.map(t=>`${t} (${((tagC[t]/total)*100).toFixed(1)}%)`),datasets:[{data:tags.map(t=>tagC[t]),backgroundColor:PAL.slice(0,tags.length),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:10}}}}});
+  cCharts.team=new Chart(g('chart-comp-team'),{type:'bar',data:{labels:teams,datasets:[{label:'Complaints',data:teams.map(t=>teamC[t]),backgroundColor:PAL.slice(0,teams.length),borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+  cCharts.stack=new Chart(g('chart-comp-stack'),{type:'bar',data:{labels:tags,datasets:teams.map((t,i)=>({label:t,data:tags.map(tag=>(tagTeam[tag]&&tagTeam[tag][t])||0),backgroundColor:PAL[i%PAL.length],borderRadius:3}))},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}},plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10}}}}});
+  g('comp-pbar').innerHTML=tags.map((t,i)=>{const p=((tagC[t]/total)*100).toFixed(1);return`<div class="pbar-wrap"><div class="pbar-meta"><span><strong>${t}</strong></span><span>${tagC[t]} &nbsp;<strong>${p}%</strong></span></div><div class="pbar-track"><div class="pbar-fill" style="width:${p}%;background:${PAL[i%PAL.length]}"></div></div></div>`;}).join('');
+  // Brand summary — no % of all complaints
+  g('comp-brand-table').innerHTML=`<thead><tr><th>Brand</th><th>Complaints</th><th>Orders Sent</th><th>Complaint Rate</th><th>Top Tag</th><th>Top Team</th></tr></thead><tbody>${
+    ['oorla','dudeme','it'].map(b=>{
+      const br=compData[b];if(!br.length)return'';
+      const bt={},bm={};br.forEach(r=>{bt[r.tag]=(bt[r.tag]||0)+1;bm[r.team]=(bm[r.team]||0)+1;});
+      const tt=Object.keys(bt).sort((a,c)=>bt[c]-bt[a])[0]||'—',tm=Object.keys(bm).sort((a,c)=>bm[c]-bm[a])[0]||'—';
+      const bOrd=iv('ord-'+b);
+      const ratePct=bOrd>0?((br.length/bOrd)*100).toFixed(2):null;
+      const rateHtml=ratePct!==null?`<span class="${+ratePct>5?'ratio-highlight':'ratio-ok'}">${ratePct}%</span>`:'—';
+      return`<tr><td><span class="badge" style="background:${BC[b]}22;color:${BC[b]}">${b[0].toUpperCase()+b.slice(1)}</span></td><td>${br.length}</td><td>${bOrd||'—'}</td><td>${rateHtml}</td><td>${tt}</td><td>${tm}</td></tr>`;
+    }).join('')
+  }</tbody>`;
+  recalcRatios();
+}
+
+function recalcRatios(){
+  const all=compData.all.length;
+  const ordT=iv('ord-total'),ordO=iv('ord-oorla'),ordD=iv('ord-dudeme'),ordI=iv('ord-it');
+  // update stat pill for current brand view
+  const curBrand=document.querySelector('.brand-tab.active');
+  const bKey=curBrand?curBrand.textContent.trim().toLowerCase():'all';
+  const bMap={all:ordT,'all brands':ordT,oorla:ordO,dudeme:ordD,it:ordI};
+  const ordB=bMap[bKey]||0;
+  const bComps={'all brands':all,all:all,oorla:compData.oorla.length,dudeme:compData.dudeme.length,it:compData.it.length};
+  const bc=bComps[bKey]||0;
+  if(all) g('cs-comp-pct').textContent=ordB>0?((bc/ordB)*100).toFixed(2)+'%':'—';
+
+  if(!ordT&&!ordO&&!ordD&&!ordI){g('ratio-wrap').style.display='none';g('brand-ratio-wrap').innerHTML='<div class="empty" style="padding:20px"><p>Enter orders sent above to see ratios</p></div>';return;}
+  g('ratio-wrap').style.display='block';
+  // Overall ratio table
+  g('ratio-table').innerHTML=`<thead><tr><th>Brand</th><th>Complaints</th><th>Orders Sent</th><th>Complaints % of Orders</th></tr></thead><tbody>${
+    [{label:'Overall',c:all,o:ordT},{label:'Oorla',c:compData.oorla.length,o:ordO},{label:'Dudeme',c:compData.dudeme.length,o:ordD},{label:'IT',c:compData.it.length,o:ordI}]
+    .map(r=>{const p=r.o>0?((r.c/r.o)*100).toFixed(2):null;const cls=p!==null?(+p>5?'ratio-highlight':'ratio-ok'):'';return`<tr><td><strong>${r.label}</strong></td><td>${r.c||'—'}</td><td>${r.o||'—'}</td><td>${p!==null?`<span class="${cls}">${p}%</span>`:'—'}</td></tr>`;}).join('')
+  }</tbody>`;
+  // Brand ratio section — no % of all complaints
+  if(all){
+    g('brand-ratio-wrap').innerHTML=`<table class="data-table"><thead><tr><th>Brand</th><th>Complaints</th><th>Orders Sent</th><th>Complaint Rate</th></tr></thead><tbody>${
+      ['oorla','dudeme','it'].map(b=>{
+        const bc=compData[b].length,bo=iv('ord-'+b);
+        const rate=bo>0?((bc/bo)*100).toFixed(2)+'%':'—';
+        return`<tr><td><span class="badge" style="background:${BC[b]}22;color:${BC[b]}">${b[0].toUpperCase()+b.slice(1)}</span></td><td>${bc}</td><td>${bo||'—'}</td><td>${rate}</td></tr>`;
+      }).join('')
+    }</tbody></table>`;
+  }
+}
+
+// ══════════ REFUNDS ══════════
+let refParsed=null;let rCharts={};
+const BRAND_ALIASES={oorla:'oorla',dudeme:'dudeme',indithings:'it','indi things':'it',it:'it'};
+function normBrand(s){return BRAND_ALIASES[s.toLowerCase().replace(/\s+/g,'')]||BRAND_ALIASES[s.toLowerCase()]||null;}
+
+function syncOorlaTotal(){const i=iv('o-india'),gl=iv('o-global');if(i||gl)g('o-total').value=i+gl||'';}
+
+function parseRefundText(raw){
+  const lines=raw.split('\n').map(l=>l.trim()).filter(l=>l);
+  const brands=[];let cur=null,curRegion=null;
+  for(const line of lines){
+    const brandM=line.match(/^([A-Za-z][A-Za-z\s]+?)\s*[-–]\s*(\d+)(.*)$/);
+    if(brandM){
+      const name=brandM[1].trim();
+      const isReason=/^(customer|logistics|production|vendor|others?|damage|delay|wrong|missing|quality|cancel|fraud|payment)/i.test(name);
+      if(!isReason){
+        const rest=brandM[3];
+        const inrM=rest.match(/[₹]\s*([\d,]+\.?\d*)/i);const usdM=rest.match(/\$\s*([\d,]+\.?\d*)/i);
+        cur={key:normBrand(name)||name.toLowerCase().replace(/\s+/g,'_'),displayName:name,orders:parseInt(brandM[2]),inrAmt:inrM?pa(inrM[1]):0,usdAmt:usdM?pa(usdM[1]):0,india:{orders:0,inrAmt:0,reasons:{}},global:{orders:0,usdAmt:0,reasons:{}},reasons:{}};
+        curRegion=null;brands.push(cur);continue;
+      }
+    }
+    if(!cur)continue;
+    const indiaM=line.match(/^INDIA\s*[-–]\s*(\d+)\s*(?:[-–]\s*[₹]?\s*([\d,]+\.?\d*)\s*(INR)?)?/i);
+    if(indiaM){curRegion='india';cur.india.orders=parseInt(indiaM[1]);if(indiaM[2])cur.india.inrAmt=pa(indiaM[2]);continue;}
+    const globalM=line.match(/^GLOBAL\s*[-–]\s*(\d+)\s*(?:[-–]\s*\$?\s*([\d,]+\.?\d*)\s*(USD)?)?/i);
+    if(globalM){curRegion='global';cur.global.orders=parseInt(globalM[1]);if(globalM[2])cur.global.usdAmt=pa(globalM[2]);continue;}
+    const reasonM=line.match(/^([A-Za-z][A-Za-z\s\/]+?)\s*[-–]\s*(\d*)\s*$/);
+    if(reasonM){
+      const reason=reasonM[1].trim(),cnt=parseInt(reasonM[2])||0;
+      if(curRegion==='india')cur.india.reasons[reason]=(cur.india.reasons[reason]||0)+cnt;
+      else if(curRegion==='global')cur.global.reasons[reason]=(cur.global.reasons[reason]||0)+cnt;
+      else cur.reasons[reason]=(cur.reasons[reason]||0)+cnt;
+    }
+  }
+  brands.forEach(b=>{
+    if(!b.inrAmt&&b.india.inrAmt)b.inrAmt=b.india.inrAmt;
+    if(!b.usdAmt&&b.global.usdAmt)b.usdAmt=b.global.usdAmt;
+    Object.entries(b.india.reasons).forEach(([r,c])=>b.reasons[r]=(b.reasons[r]||0)+c);
+    Object.entries(b.global.reasons).forEach(([r,c])=>b.reasons[r]=(b.reasons[r]||0)+c);
+  });
+  return brands;
+}
+function pa(s){return parseFloat(String(s).replace(/,/g,''))||0;}
+
+function parseAndRender(){
+  const raw=g('ref-paste').value.trim();
+  if(!raw){showMsg('ref-msg','warn','Paste your refund data first');return;}
+  const brands=parseRefundText(raw);
+  if(!brands.length){showMsg('ref-msg','warn','Could not parse brand data — check formatting');return;}
+  refParsed=brands;showMsg('ref-msg','success','Parsed: '+brands.map(b=>b.displayName).join(', '));renderRefunds();
+}
+
+function renderRefunds(){
+  const brands=refParsed;if(!brands||!brands.length)return;
+  const slots=['oorla','dudeme','it'];
+  const mo={
+    oorla:{total:iv('o-total'),india:iv('o-india'),global:iv('o-global'),teams:{Logistics:iv('o-t-logistics'),Vendor:iv('o-t-vendor'),Customer:iv('o-t-customer'),Production:iv('o-t-production')}},
+    dudeme:{total:iv('d-total'),teams:{Logistics:iv('d-t-logistics'),Vendor:iv('d-t-vendor'),Customer:iv('d-t-customer'),Production:iv('d-t-production')}},
+    it:{total:iv('i-total'),teams:{Logistics:iv('i-t-logistics'),Vendor:iv('i-t-vendor'),Customer:iv('i-t-customer'),Production:iv('i-t-production')}}
+  };
+  brands.forEach((b,i)=>{
+    const slot=slots[Math.min(i,2)];const m=mo[b.key]||mo[slot]||{};
+    const ordCount=m.total||b.orders;
+    g('rb-'+slot+'-orders').textContent=ordCount+' orders';
+    g('rb-'+slot+'-name').textContent=b.displayName;
+    let detail='';
+    if(b.key==='oorla'||b.india.orders||b.india.inrAmt){
+      const iO=m.india||b.india.orders,gO=m.global||b.global.orders;
+      if(iO||b.india.inrAmt) detail+=`<div class="rbc-region-row"><span class="rlbl">🇮🇳 India</span><span class="rval">${iO} orders &nbsp; ₹${nf(b.india.inrAmt)}</span></div>`;
+      if(gO||b.global.usdAmt) detail+=`<div class="rbc-region-row"><span class="rlbl">🌐 Global</span><span class="rval">${gO} orders &nbsp; $${nf(b.global.usdAmt)} USD</span></div>`;
+    } else {
+      if(b.inrAmt) detail+=`<div class="rbc-region-row"><span class="rlbl">Refund (INR)</span><span class="rval">₹${nf(b.inrAmt)}</span></div>`;
+      if(b.usdAmt) detail+=`<div class="rbc-region-row"><span class="rlbl">Refund (USD)</span><span class="rval">$${nf(b.usdAmt)}</span></div>`;
+    }
+    const allR={...b.india.reasons,...(Object.fromEntries(Object.entries(b.global.reasons).map(([r,c])=>[r+' (G)',c]))),...b.reasons};
+    if(Object.keys(allR).length) detail+=`<div class="reason-block"><div class="reason-block-title">Reasons</div>${Object.entries(allR).map(([r,c])=>`<div class="reason-row"><span class="rname">${r}</span><span class="rcnt">${c}</span></div>`).join('')}</div>`;
+    g('rb-'+slot+'-detail').innerHTML=detail;
+  });
+  g('ref-brand-cards').style.display='grid';
+  const totalINR=brands.reduce((s,b)=>s+b.inrAmt,0);
+  const totalUSD=brands.reduce((s,b)=>s+b.usdAmt,0);
+  const totalOrdM=iv('o-total')+iv('d-total')+iv('i-total');
+  const totalOrders=totalOrdM||brands.reduce((s,b)=>s+b.orders,0);
+  const rev=parseFloat(g('weekly-rev').value)||0;
+  g('rs-inr').textContent='₹'+nf(totalINR);g('rs-usd').textContent='$'+nf(totalUSD);
+  g('rs-orders').textContent=totalOrders;
+  g('rs-rev-pct').textContent=rev>0?((totalINR/rev)*100).toFixed(2)+'%':'—';
+  g('ref-stats').style.display='flex';g('ref-charts-wrap').style.display='block';
+  Object.values(rCharts).forEach(c=>c&&c.destroy());rCharts={};
+  const bLabels=brands.map(b=>b.displayName);const bColors=brands.map((_,i)=>PAL[i%PAL.length]);
+  const chartOrders=brands.map((b,i)=>{const m=mo[b.key];return m&&m.total?m.total:b.orders;});
+  rCharts.orders=new Chart(g('chart-ref-brand-orders'),{type:'doughnut',data:{labels:bLabels,datasets:[{data:chartOrders,backgroundColor:bColors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12}}}}});
+  rCharts.val=new Chart(g('chart-ref-brand-val'),{type:'bar',data:{labels:bLabels,datasets:[{label:'INR ₹',data:brands.map(b=>b.inrAmt),backgroundColor:bColors,borderRadius:5},{label:'USD $',data:brands.map(b=>b.usdAmt),backgroundColor:bColors.map(c=>c+'88'),borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:11}}}},scales:{y:{beginAtZero:true}}}});
+  const oorlaB=brands.find(b=>b.key==='oorla');
+  const oI=iv('o-india')||(oorlaB?oorlaB.india.orders:0),oG=iv('o-global')||(oorlaB?oorlaB.global.orders:0);
+  if(oI||oG) rCharts.region=new Chart(g('chart-oorla-region'),{type:'doughnut',data:{labels:['India (INR)','Global (USD)'],datasets:[{data:[oI,oG],backgroundColor:['#E8A838','#3B5BDB'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11}}}}}});
+  const allR={};brands.forEach(b=>Object.entries(b.reasons).forEach(([r,c])=>allR[r]=(allR[r]||0)+c));
+  const rKeys=Object.keys(allR).sort((a,b)=>allR[b]-allR[a]);
+  rCharts.reasons=new Chart(g('chart-all-reasons'),{type:'bar',data:{labels:rKeys,datasets:[{label:'Count',data:rKeys.map(r=>allR[r]),backgroundColor:PAL.slice(0,rKeys.length),borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+  const teamDS=brands.map((b,i)=>({label:b.displayName,data:TEAMS.map(t=>(mo[b.key]&&mo[b.key].teams)?mo[b.key].teams[t]||0:0),backgroundColor:PAL[i%PAL.length],borderRadius:3}));
+  rCharts.teams=new Chart(g('chart-team-orders'),{type:'bar',data:{labels:TEAMS,datasets:teamDS},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}},plugins:{legend:{position:'top',labels:{font:{size:11}}}}}});
+  const pbWrap=g('ref-pbar');
+  if(rev>0){
+    g('ref-pbar-sub').textContent=`Each brand's INR refund as % of ₹${rev.toLocaleString('en-IN')} weekly revenue`;
+    pbWrap.innerHTML=brands.map((b,i)=>{const p=((b.inrAmt/rev)*100).toFixed(2);return`<div class="pbar-wrap"><div class="pbar-meta"><span><strong>${b.displayName}</strong></span><span>₹${nf(b.inrAmt)} &nbsp; <strong>${p}% of revenue</strong></span></div><div class="pbar-track"><div class="pbar-fill" style="width:${Math.min(p,100)}%;background:${PAL[i%PAL.length]}"></div></div></div>`;}).join('');
+  } else {
+    g('ref-pbar-sub').textContent='Showing share of total refunds. Enter weekly revenue for % of revenue.';
+    pbWrap.innerHTML=brands.map((b,i)=>{const p=totalINR>0?((b.inrAmt/totalINR)*100).toFixed(1):0;return`<div class="pbar-wrap"><div class="pbar-meta"><span><strong>${b.displayName}</strong></span><span>₹${nf(b.inrAmt)} &nbsp; <strong>${p}% of refunds</strong></span></div><div class="pbar-track"><div class="pbar-fill" style="width:${p}%;background:${PAL[i%PAL.length]}"></div></div></div>`;}).join('');
+  }
+  const allRKeys=[...new Set(brands.flatMap(b=>Object.keys(b.reasons)))].sort();
+  g('ref-reason-table').innerHTML=`<thead><tr><th>Reason</th>${brands.map(b=>`<th>${b.displayName}</th>`).join('')}<th>Total</th></tr></thead><tbody>${allRKeys.map(r=>{const counts=brands.map(b=>b.reasons[r]||0);const tot=counts.reduce((s,c)=>s+c,0);return`<tr><td><strong>${r}</strong></td>${counts.map(c=>`<td>${c||'—'}</td>`).join('')}<td><strong>${tot}</strong></td></tr>`;}).join('')}</tbody>`;
+  g('ref-team-table').innerHTML=`<thead><tr><th>Team</th>${brands.map(b=>`<th>${b.displayName}</th>`).join('')}<th>Total</th></tr></thead><tbody>${TEAMS.map(t=>{const counts=brands.map(b=>(mo[b.key]&&mo[b.key].teams)?mo[b.key].teams[t]||0:0);const tot=counts.reduce((s,c)=>s+c,0);return`<tr><td><strong>${t}</strong></td>${counts.map(c=>`<td>${c||'—'}</td>`).join('')}<td><strong>${tot}</strong></td></tr>`;}).join('')}</tbody>`;
+}
+function clearRef(){
+  g('ref-paste').value='';
+  ['o-total','o-india','o-global','o-t-logistics','o-t-vendor','o-t-customer','o-t-production','d-total','d-t-logistics','d-t-vendor','d-t-customer','d-t-production','i-total','i-t-logistics','i-t-vendor','i-t-customer','i-t-production'].forEach(id=>g(id).value='');
+  Object.values(rCharts).forEach(c=>c&&c.destroy());rCharts={};
+  ['ref-brand-cards','ref-stats','ref-charts-wrap'].forEach(id=>g(id).style.display='none');
+  refParsed=null;
+}
+
+// ══════════ CONCERNS ══════════
+function loadConcerns(){
+  ['oorla','dudeme','it'].forEach(b=>{
+    const saved=localStorage.getItem('concern_'+b)||'';
+    g('concern-'+b).value=saved;
+    const ts=localStorage.getItem('concern_'+b+'_ts');
+    if(ts) g('concern-'+b+'-ts').textContent='Last saved: '+ts;
+  });
+}
+let concernTimers={};
+function saveConcern(brand){
+  clearTimeout(concernTimers[brand]);
+  concernTimers[brand]=setTimeout(()=>{
+    const val=g('concern-'+brand).value;
+    localStorage.setItem('concern_'+brand,val);
+    const ts=new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    localStorage.setItem('concern_'+brand+'_ts',ts);
+    g('concern-'+brand+'-ts').textContent='Last saved: '+ts;
+    const savedEl=g('concern-'+brand+'-saved');
+    savedEl.classList.add('show');
+    setTimeout(()=>savedEl.classList.remove('show'),2000);
+  },600);
+}
+function clearConcerns(){
+  if(!confirm('Clear all concern notes?'))return;
+  ['oorla','dudeme','it'].forEach(b=>{
+    localStorage.removeItem('concern_'+b);localStorage.removeItem('concern_'+b+'_ts');
+    g('concern-'+b).value='';g('concern-'+b+'-ts').textContent='';
+  });
+}
+loadConcerns();
+
+// ── HELPERS ──────────────────────────────────────────
+function g(id){return document.getElementById(id);}
+function iv(id){return parseInt(g(id).value)||0;}
+function ni(v){return v>=1000?v.toLocaleString('en-IN'):v;}
+function nf(v){return v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function showMsg(id,type,txt){
+  g(id).innerHTML=`<div class="alert alert-${type==='success'?'success':'warn'}">${type==='success'?'✅':'⚠️'} ${txt}</div>`;
+  if(type==='success')setTimeout(()=>{const el=g(id);if(el)el.innerHTML=''},4000);
+}
+function mk(id,type,labels,datasets,extra={}){
+  if(_ch[id])_ch[id].destroy();
+  _ch[id]=new Chart(g(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:11},boxWidth:12}}},...extra}});
+}
+</script>
+</body>
+</html>
